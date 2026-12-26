@@ -24,6 +24,18 @@ llm-train-ddp --steps 100 --global-batch 8 --world-sizes 1 2 4 --skip-verificati
 
 The first command checks actual two-process Gloo training against a single-process reference: per-step global loss, held-out validation loss, final gradients and parameters, and replica agreement. The second measures fixed-global-batch CPU scaling without state-capture reruns. Each rank uses an equal shard of the same deterministic global batch; DDP averages gradients using AllReduce. See [distributed design and limitations](docs/distributed.md).
 
+## Measured distributed CPU scaling
+
+On the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51911654830) (4 visible CPUs, PyTorch 2.5.1+cpu), the 100-step workload used a global batch of 8, context 32 and 25,600 target tokens for every process count. One thread per rank.
+
+| Processes | Tokens/s | Speedup | Parallel efficiency | Final validation loss |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 55,429 | 1.000x | 100.0% | 1.603973 |
+| 2 | 40,719 | 0.735x | 36.7% | 1.603972 |
+| 4 | 31,187 | 0.563x | 14.1% | 1.603972 |
+
+DDP was slower for this small CPU workload: synchronization overhead dominated. The separate 3-step equivalence run matched serial loss, gradients and parameters on 2 and 4 ranks (maximum parameter absolute error 2.42e-7; maximum gradient absolute error 8.94e-8; replicas exactly equal). [Scaling report](benchmarks/ddp-cpu-reference.json) and [correctness report](benchmarks/ddp-correctness-reference.json) contain the raw measured outputs. Results are single shared-runner observations, not GPU or multi-node performance claims.
+
 ## Baseline design
 
 UTF-8 text is encoded as bytes (256 tokens). Independent seeded batch generators sample shifted input/target windows from separate synthetic train and validation templates. The decoder implements learned token and position embeddings, pre-norm residual blocks, explicit masked multi-head self-attention, GELU MLPs, and a vocabulary projection. Training uses FP32 cross-entropy and AdamW.
