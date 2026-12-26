@@ -19,3 +19,9 @@
 - Equal microbatch accumulation, DDP no_sync and optimizer-step-based warmup/cosine scheduling.
 - Optional gradient clipping and fail-fast nonfinite loss/gradient checks.
 - Isolated repeated precision/accumulation benchmark, including process high-water RSS.
+
+## v0.4.0
+
+- Educational CPU full-shard decoder with layer-wise flat parameters, all-gather, checkpointed recomputation and averaged reduce-scatter.
+- Rank-local AdamW state, global gradient norm clipping and shard-aware key-bias projection.
+- Actual persistent tensor payload accounting and matched DDP/sharding comparison with full-state equivalence checks.

@@ -36,3 +36,12 @@ jobs:
       - name: Optimization benchmark smoke
         if: matrix.python-version == '3.12'
         run: llm-train-opt-bench --trials 1 --steps 5 --context 8 --width 16 --layers 1 --output results/optimization-ci.json
+      - name: Full-shard benchmark and equivalence
+        if: matrix.python-version == '3.12'
+        run: llm-train-sharded --world-size 2 --steps 20 --global-batch 8 --context 32 --width 64 --layers 2 --output results/sharded-cpu.json
+      - name: Upload full-shard report
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sharded-cpu-benchmark
+          path: results/sharded-cpu.json
