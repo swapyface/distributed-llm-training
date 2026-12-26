@@ -32,6 +32,10 @@
     {
       "file": "recovery-cpu-reference.json",
       "sha256": "a32372aee8ac00bddefcb9c19b0bb46c560af4681f98222cd1a240e60e4808f0"
+    },
+    {
+      "file": "profile-cpu-reference.json",
+      "sha256": "da3e388ec5120c6f8b185a0f44e99b6353cbf2273baeaf3acd732e2c0c0baf04"
     }
   ],
   "comparison_boundary": "Compare only within each source experiment; hardware, schedules, and trial counts differ.",
@@ -202,5 +206,91 @@
       "exact_loss_trajectory": true,
       "ranks_verified": 2
     }
+  },
+  "profile": {
+    "workload": {
+      "model": {
+        "vocab_size": 256,
+        "context": 32,
+        "width": 64,
+        "heads": 4,
+        "layers": 2,
+        "expansion": 4
+      },
+      "steps": 20,
+      "warmup": 5,
+      "batch": 8,
+      "threads": 1,
+      "seed": 7,
+      "precision": "fp32"
+    },
+    "environment": {
+      "python": "3.12.16",
+      "torch": "2.5.1+cpu",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+    },
+    "phase_latencies": {
+      "batch": {
+        "median_ms": 0.067411,
+        "p95_ms": 0.08394865
+      },
+      "zero_grad": {
+        "median_ms": 0.1328475,
+        "p95_ms": 0.22982495
+      },
+      "forward_loss": {
+        "median_ms": 2.340955,
+        "p95_ms": 2.73026375
+      },
+      "backward": {
+        "median_ms": 3.2125775,
+        "p95_ms": 3.3478030000000003
+      },
+      "optimizer": {
+        "median_ms": 1.3031825,
+        "p95_ms": 1.34585105
+      },
+      "step": {
+        "median_ms": 7.0856375,
+        "p95_ms": 7.6043368000000005
+      }
+    },
+    "top_operators": [
+      {
+        "name": "aten::mm",
+        "calls": 380,
+        "self_cpu_us": 34589.014999999636,
+        "inclusive_cpu_us": 34643.15399999995,
+        "self_cpu_memory_bytes": 34078720
+      },
+      {
+        "name": "aten::addmm",
+        "calls": 160,
+        "self_cpu_us": 13177.841999999973,
+        "inclusive_cpu_us": 15230.817999999974,
+        "self_cpu_memory_bytes": 23592960
+      },
+      {
+        "name": "aten::copy_",
+        "calls": 3540,
+        "self_cpu_us": 7154.994000000315,
+        "inclusive_cpu_us": 7154.994000000315,
+        "self_cpu_memory_bytes": 0
+      },
+      {
+        "name": "aten::bmm",
+        "calls": 240,
+        "self_cpu_us": 6067.248999999887,
+        "inclusive_cpu_us": 6102.80999999991,
+        "self_cpu_memory_bytes": 20971520
+      },
+      {
+        "name": "aten::gelu",
+        "calls": 40,
+        "self_cpu_us": 5240.771000000004,
+        "inclusive_cpu_us": 5240.771000000004,
+        "self_cpu_memory_bytes": 10485760
+      }
+    ]
   }
 }

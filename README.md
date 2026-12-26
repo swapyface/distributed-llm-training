@@ -162,6 +162,21 @@ docker run --rm --network none distributed-llm-training python /opt/training/smo
 
 The profiler separates uninstrumented phase timing from operator profiling. The summary consolidates observed results with source hashes without comparing unmatched workloads. The CPU container runs as a non-root user, and CI tests installed commands without external network access. See [profiling, trace interpretation and Docker instructions](docs/profiling.md).
 
+## Measured CPU profile
+
+Observed on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51973433194), 134,912 parameters, 5 warmup updates, 20 measured updates, batch 8, context 32, one CPU thread, FP32. Separate timed and instrumented trials produced exactly equal loss trajectories. [Raw profile](benchmarks/profile-cpu-reference.json).
+
+| Phase | Median (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| batch | 0.067 | 0.084 |
+| zero grad | 0.133 | 0.230 |
+| forward loss | 2.341 | 2.730 |
+| backward | 3.213 | 3.348 |
+| optimizer | 1.303 | 1.346 |
+| step | 7.086 | 7.604 |
+
+Unprofiled throughput: 36,281 tokens/s. Highest self-CPU-time operators in the separate instrumented trial: `aten::mm` (34.59 ms total), `aten::addmm` (13.18 ms total), `aten::copy_` (7.15 ms total). These values are single-run observations, not GPU benchmarks; phase timing includes Python overhead and the instrumented operator memory attribution is not peak memory.
+
 ## Roadmap
 
 | Milestone | Scope |
