@@ -78,6 +78,8 @@ class TensorParallelTests(unittest.TestCase):
         cfg = TrainingConfig(steps=3, global_batch=3, eval_batches=1, max_grad_norm=0.5)
         result = compare_training(self.cfg, cfg, 2)
         self.assertTrue(result["correctness"]["matches"])
+        self.assertLessEqual(result["correctness"]["parameters_max_abs"], 2e-6)
+        self.assertLessEqual(result["correctness"]["gradients_max_abs"], 2e-6)
         self.assertGreater(result["persistent_payload_reduction"], 0.1)
         self.assertEqual(result["tensor_parallel"]["workload"]["local_batch"], 3)
         self.assertEqual(result["tensor_parallel"]["metrics"]["model_allreduces_per_update"], 4)
@@ -87,6 +89,8 @@ class TensorParallelTests(unittest.TestCase):
         cfg = TrainingConfig(steps=2, global_batch=3, eval_batches=1, max_grad_norm=0.5)
         result = compare_training(self.cfg, cfg, 4, checkpoint_blocks=True)
         self.assertTrue(result["correctness"]["matches"])
+        self.assertLessEqual(result["correctness"]["parameters_max_abs"], 2e-6)
+        self.assertLessEqual(result["correctness"]["gradients_max_abs"], 2e-6)
         self.assertEqual(result["tensor_parallel"]["metrics"]["model_allreduces_per_update"], 6)
 
 

@@ -1,5 +1,6 @@
 """CPU data-parallel training with matched global batches and correctness checks."""
 import argparse
+import gc
 from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from datetime import timedelta
@@ -214,7 +215,8 @@ def _worker(rank, world_size, model_cfg, cfg, directory, capture):
         # Complete rank-local state/report writes and release reducer references
         # before any rank begins process group teardown.
         _barrier(world_size)
-        del optimizer, wrapped, model
+        del loss, logits, optimizer, wrapped, model
+        gc.collect()
         _barrier(world_size)
     finally:
         if world_size > 1 and dist.is_initialized():
@@ -242,7 +244,7 @@ def execute(model_cfg, cfg, world_size, *, capture=False):
     return report, states
 
 
-def compare_states(reference, candidate):
+def compare_states(reference, candidate, *, parameter_atol=2e-6):
     """Fail on a material mismatch; return maximum absolute errors by tensor class."""
     errors = {}
     for category in ("parameters", "gradients"):
@@ -251,7 +253,8 @@ def compare_states(reference, candidate):
         maximum = 0.0
         for name, baseline in reference[category].items():
             actual = candidate[category][name]
-            torch.testing.assert_close(actual, baseline, rtol=2e-4, atol=2e-6,
+            torch.testing.assert_close(actual, baseline, rtol=2e-4,
+                                       atol=parameter_atol if category == "parameters" else 2e-6,
                                        msg=lambda msg: f"{category}.{name}: {msg}")
             maximum = max(maximum, (actual - baseline).abs().max().item())
         errors[category + "_max_abs"] = maximum

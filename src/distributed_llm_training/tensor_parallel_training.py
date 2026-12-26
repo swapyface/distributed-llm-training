@@ -150,7 +150,12 @@ def compare_training(model_cfg, cfg, world_size, *, verify=True, checkpoint_bloc
     if verify:
         reference, expected = _serial(model_cfg, cfg, True)
         actual, state = execute_tp(model_cfg, cfg, world_size, capture=True, checkpoint_blocks=checkpoint_blocks)
-        errors = compare_states(expected, state)
+        # Partitioned matmul changes floating-point summation order; AdamW
+        # amplifies small gradient differences over repeated updates.
+        errors = compare_states(expected, state, parameter_atol=1e-5)
+        if errors["parameters_max_abs"] > 2e-5:
+            raise AssertionError(f"TP parameter maximum absolute error exceeds 2e-5: {errors}")
+
         for key in ("train_loss_by_step", "gradient_norm_by_step"):
             torch.testing.assert_close(torch.tensor(reference["metrics"][key]),
                                        torch.tensor(actual["metrics"][key]), rtol=2e-5, atol=2e-5)
