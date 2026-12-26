@@ -45,3 +45,17 @@ jobs:
         with:
           name: sharded-cpu-benchmark
           path: results/sharded-cpu.json
+      - name: Tensor-parallel benchmark and equivalence
+        if: matrix.python-version == '3.12'
+        run: llm-train-tp --world-size 2 --steps 20 --global-batch 8 --context 32 --width 64 --layers 2 --output results/tp-cpu.json
+      - name: Checkpointed tensor-parallel benchmark
+        if: matrix.python-version == '3.12'
+        run: llm-train-tp --world-size 2 --steps 20 --global-batch 8 --context 32 --width 64 --layers 2 --checkpoint-blocks --output results/tp-checkpoint-cpu.json
+      - name: Upload tensor-parallel reports
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tensor-parallel-cpu-benchmarks
+          path: |
+            results/tp-cpu.json
+            results/tp-checkpoint-cpu.json

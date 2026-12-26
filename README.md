@@ -2,7 +2,7 @@
 
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
-**Status: v0.4 single-node CPU data-parallel training, mixed precision and educational full-sharding.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+**Status: v0.5 single-node CPU data-parallel training, mixed precision, educational full-sharding and tensor parallelism.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
 
 ## Quick start
 
@@ -40,6 +40,30 @@ llm-train-sharded --world-size 2 --steps 20 --global-batch 8 --output results/sh
 ```
 
 The CPU FSDP-style reference partitions layer parameters, reconstructs weights for forward/backward via all-gather, reduce-scatters averaged gradients and updates only local AdamW state. Reentrant activation checkpointing avoids retaining full gathered weights between forward/backward. It is an educational implementation, not native CUDA FSDP; only FP32 with one microbatch is supported on the sharded path. See [full-shard design and measurement boundaries](docs/sharding.md).
+
+## Tensor parallelism
+
+```bash
+llm-train-tp --world-size 2 --steps 20 --global-batch 8 --output results/tp.json
+llm-train-tp --world-size 4 --heads 4 --steps 3 --checkpoint-blocks
+```
+
+The independent CPU tensor-parallel backend partitions attention heads and feed-forward channels across ranks, using column/row-parallel linear projections and explicit autograd AllReduce semantics. Ranks share one logical batch; embeddings, norms and vocabulary projection remain replicated. Optional block checkpointing recomputes activations. See [tensor-parallel design and measurement boundaries](docs/tensor-parallel.md).
+
+## Measured tensor-parallel CPU benchmark
+
+Observed on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51966621457), PyTorch 2.5.1+cpu, 4 visible CPUs. Identical 134,912-parameter model, 20 updates, global batch 8, context 32, 5,120 tokens, FP32, one thread per rank. Each variant includes its own isolated serial control.
+
+| Variant | Persistent payload/rank (MiB) | Tokens/s | Peak rank RSS (MiB) | Final validation loss |
+| --- | ---: | ---: | ---: | ---: |
+| Serial (TP control) | 2.059 | 52,727 | 343.383 | 2.327380 |
+| 2-rank TP | 1.302 | 38,367 | 342.727 | 2.327380 |
+| Serial (checkpoint control) | 2.059 | 56,381 | 343.520 | 2.327380 |
+| 2-rank TP + checkpointing | 1.302 | 30,548 | 340.988 | 2.327380 |
+
+TP reduced persistent tensor payload per rank by 36.8%. Throughput was 0.73x its serial control without checkpointing and 0.54x with checkpointing. Two-layer model collective count was 8 AllReduces per update without checkpointing and 12 with checkpointing. Both variants matched serial parameters and gradients within the documented FP32 criteria (maximum absolute parameter difference 7.669e-6, gradient difference 4.478e-6). The process high-water RSS changes are small; these short single-trial measurements do not establish activation/GPU savings or production scaling.
+
+Raw reports: [TP](benchmarks/tp-cpu-reference.json), [TP + checkpointing](benchmarks/tp-checkpoint-cpu-reference.json).
 
 ## Measured full-shard CPU benchmark
 
@@ -106,10 +130,11 @@ These results measure a tiny repetitive synthetic corpus on one machine; they do
 | v0.2 | Implemented: single-node CPU distributed data parallelism and gradient synchronization |
 | v0.3 | Implemented: CPU BF16, gradient accumulation, warmup/cosine scheduling and clipping |
 | v0.4 | Implemented: CPU FSDP-style parameter/gradient/optimizer sharding |
-| v0.5 | Tensor parallelism and activation checkpointing |
+| v0.5 | Implemented: tensor-parallel attention/MLP and optional block activation checkpointing |
 | v0.6 | Distributed checkpointing and training recovery |
 | v1.0 | Reproducible benchmarks, profiling, CI, Docker and documentation |
 
 ## License
 
 Apache License 2.0. See LICENSE.
+
