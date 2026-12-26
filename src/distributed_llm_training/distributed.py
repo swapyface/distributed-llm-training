@@ -66,6 +66,21 @@ def _validation(model, data, cfg, rank, world_size):
     return (_mean(total, world_size) / cfg.eval_batches).item()
 
 
+def canonicalize_key_bias_gradient(model):
+    """Remove roundoff gradients of the mathematically null key bias.
+
+    Adding one key bias vector to every key shifts each query's attention
+    logits by a constant; softmax is invariant to that shift. AdamW can
+    amplify tiny roundoff values near zero. Apply this identical projection
+    to both reference and distributed updates.
+    """
+    for block in model.blocks:
+        bias = block.attention.qkv.bias
+        width = model.config.width
+        if bias.grad is not None:
+            bias.grad[width:2 * width].zero_()
+
+
 def _worker(rank, world_size, model_cfg, cfg, directory, capture):
     torch.set_num_threads(cfg.threads)
     torch.manual_seed(cfg.seed)
@@ -102,6 +117,7 @@ def _worker(rank, world_size, model_cfg, cfg, directory, capture):
             if not finite.item():
                 raise FloatingPointError("non-finite loss on at least one rank")
             loss.backward()  # DDP averages equal-size shard gradients across ranks.
+            canonicalize_key_bias_gradient(model)
             optimizer.step()
             losses.append(_mean(loss.double(), world_size).item())
         _barrier(world_size)

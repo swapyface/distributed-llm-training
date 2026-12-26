@@ -3,8 +3,8 @@ import unittest
 import torch
 
 from distributed_llm_training.data import TokenBatches
-from distributed_llm_training.distributed import TrainingConfig, benchmark, execute
-from distributed_llm_training.model import ModelConfig
+from distributed_llm_training.distributed import TrainingConfig, benchmark, execute, canonicalize_key_bias_gradient
+from distributed_llm_training.model import Decoder, ModelConfig
 
 
 class DistributedTests(unittest.TestCase):
@@ -28,6 +28,15 @@ class DistributedTests(unittest.TestCase):
         model = ModelConfig(context=8, width=16, heads=4, layers=1)
         with self.assertRaises(ValueError):
             execute(model, TrainingConfig(global_batch=5), 2)
+
+    def test_key_bias_projection_preserves_other_gradients(self):
+        model = Decoder(ModelConfig(context=8, width=16, heads=4, layers=1))
+        bias = model.blocks[0].attention.qkv.bias
+        bias.grad = torch.ones_like(bias)
+        canonicalize_key_bias_gradient(model)
+        self.assertTrue(torch.equal(bias.grad[:16], torch.ones(16)))
+        self.assertTrue(torch.equal(bias.grad[16:32], torch.zeros(16)))
+        self.assertTrue(torch.equal(bias.grad[32:], torch.ones(16)))
 
     @unittest.skipUnless(torch.distributed.is_gloo_available(), "Gloo required")
     def test_two_rank_equivalence(self):
