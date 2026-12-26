@@ -50,6 +50,21 @@ llm-train-tp --world-size 4 --heads 4 --steps 3 --checkpoint-blocks
 
 The independent CPU tensor-parallel backend partitions attention heads and feed-forward channels across ranks, using column/row-parallel linear projections and explicit autograd AllReduce semantics. Ranks share one logical batch; embeddings, norms and vocabulary projection remain replicated. Optional block checkpointing recomputes activations. See [tensor-parallel design and measurement boundaries](docs/tensor-parallel.md).
 
+## Measured tensor-parallel CPU benchmark
+
+Observed on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51966621457), PyTorch 2.5.1+cpu, 4 visible CPUs. Identical 134,912-parameter model, 20 updates, global batch 8, context 32, 5,120 tokens, FP32, one thread per rank. Each variant includes its own isolated serial control.
+
+| Variant | Persistent payload/rank (MiB) | Tokens/s | Peak rank RSS (MiB) | Final validation loss |
+| --- | ---: | ---: | ---: | ---: |
+| Serial (TP control) | 2.059 | 52,727 | 343.383 | 2.327380 |
+| 2-rank TP | 1.302 | 38,367 | 342.727 | 2.327380 |
+| Serial (checkpoint control) | 2.059 | 56,381 | 343.520 | 2.327380 |
+| 2-rank TP + checkpointing | 1.302 | 30,548 | 340.988 | 2.327380 |
+
+TP reduced persistent tensor payload per rank by 36.8%. Throughput was 0.73x its serial control without checkpointing and 0.54x with checkpointing. Two-layer model collective count was 8 AllReduces per update without checkpointing and 12 with checkpointing. Both variants matched serial parameters and gradients within the documented FP32 criteria (maximum absolute parameter difference 7.669e-6, gradient difference 4.478e-6). The process high-water RSS changes are small; these short single-trial measurements do not establish activation/GPU savings or production scaling.
+
+Raw reports: [TP](benchmarks/tp-cpu-reference.json), [TP + checkpointing](benchmarks/tp-checkpoint-cpu-reference.json).
+
 ## Measured full-shard CPU benchmark
 
 Matched two-rank FP32 runs on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51914223350) (PyTorch 2.5.1+cpu, 4 visible CPUs): 134,912 parameters, 20 updates, global batch 8, context 32, 5,120 training tokens, one thread per rank. Raw outputs: [full-shard reference report](benchmarks/sharded-cpu-reference.json).
