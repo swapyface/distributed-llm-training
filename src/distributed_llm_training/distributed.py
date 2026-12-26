@@ -151,6 +151,11 @@ def _worker(rank, world_size, model_cfg, cfg, directory, capture):
                             "tokens_per_second": tokens / elapsed.item()},
             }
             Path(directory, "report.json").write_text(json.dumps(report, allow_nan=False))
+        # Complete rank-local state/report writes and release reducer references
+        # before any rank begins process group teardown.
+        _barrier(world_size)
+        del optimizer, wrapped, model
+        _barrier(world_size)
     finally:
         if world_size > 1 and dist.is_initialized():
             dist.destroy_process_group()
