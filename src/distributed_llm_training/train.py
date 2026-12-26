@@ -42,7 +42,7 @@ def run(config: ModelConfig, *, steps=30, batch_size=8, seed=7,
     if config.vocab_size != ByteTokenizer.vocab_size:
         raise ValueError("byte tokenizer requires a vocabulary size of 256")
     if device != "cpu":
-        raise ValueError("v0.1 supports only CPU")
+        raise ValueError("this reference supports only CPU")
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
     model = Decoder(config).to(device)

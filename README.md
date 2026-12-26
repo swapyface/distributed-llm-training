@@ -2,7 +2,11 @@
 
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
-**Status: v0.6 single-node CPU data-parallel training, mixed precision, educational full-sharding, tensor parallelism and deterministic checkpoint recovery.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+**Status: v1.0 single-node CPU data-parallel training, mixed precision, educational full-sharding, tensor parallelism, deterministic checkpoint recovery, and CPU profiling.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+
+## Architecture
+
+See the [architecture diagrams and backend trade-offs](docs/architecture.md) and [consolidated benchmark summary](benchmarks/summary.json). The four independent training backends share a deterministic decoder/data setup and report reproducible, scoped CPU experiments.
 
 ## Quick start
 
@@ -147,6 +151,17 @@ The committed [reference report](benchmarks/cpu-baseline.json) records a 100-ste
 
 These results measure a tiny repetitive synthetic corpus on one machine; they do not establish natural-language quality, distributed scaling, or production throughput. Timing varies across machines. No GPU results are claimed.
 
+## Profiling and reproducibility
+
+```bash
+llm-train-profile --steps 20 --warmup 5 --output results/profile.json --trace results/trace.json
+llm-train-report --directory benchmarks --output results/summary.json
+docker build -t distributed-llm-training .
+docker run --rm --network none distributed-llm-training python /opt/training/smoke.py
+```
+
+The profiler separates uninstrumented phase timing from operator profiling. The summary consolidates observed results with source hashes without comparing unmatched workloads. The CPU container runs as a non-root user, and CI tests installed commands without external network access. See [profiling, trace interpretation and Docker instructions](docs/profiling.md).
+
 ## Roadmap
 
 | Milestone | Scope |
@@ -157,7 +172,7 @@ These results measure a tiny repetitive synthetic corpus on one machine; they do
 | v0.4 | Implemented: CPU FSDP-style parameter/gradient/optimizer sharding |
 | v0.5 | Implemented: tensor-parallel attention/MLP and optional block activation checkpointing |
 | v0.6 | Implemented: rank-local checkpoints, integrity validation and deterministic restart |
-| v1.0 | Reproducible benchmarks, profiling, CI, Docker and documentation |
+| v1.0 | Implemented: reproducible report, CPU profiling, Docker, CI and documentation |
 
 ## License
 

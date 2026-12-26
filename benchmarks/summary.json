@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "file": "cpu-baseline.json",
+      "sha256": "b770b1ed84368a07000e6491f8ca68bc8d64cffbe65cde8a694991e64339a940"
+    },
+    {
+      "file": "ddp-cpu-reference.json",
+      "sha256": "93526547d20dffac5da06d3e8641bfa20cae73c4547a64d9ce098d943b8353d7"
+    },
+    {
+      "file": "ddp-correctness-reference.json",
+      "sha256": "59e4a7bb01f9ea09e562d7b6f2ffe26909930e81b9d027fb62b3fa10567db28b"
+    },
+    {
+      "file": "optimization-cpu-reference.json",
+      "sha256": "008cb886b5b39e78c624f51ac46387b40e3e9c38a2aa5e86f69cfc67f863e4f1"
+    },
+    {
+      "file": "sharded-cpu-reference.json",
+      "sha256": "f670e594a5fa470b0d2d4bd9b22c5bb54394f4c52abf6d8e226ee3aa7ec240bd"
+    },
+    {
+      "file": "tp-cpu-reference.json",
+      "sha256": "a1c2c7172fa198fb7b50ac5c212c3f44f78f2af3645a801f64dc8567de8f362c"
+    },
+    {
+      "file": "tp-checkpoint-cpu-reference.json",
+      "sha256": "98eff3ab4114694446516348247bb90e878b6c50ea886a146542cfb45e748979"
+    },
+    {
+      "file": "recovery-cpu-reference.json",
+      "sha256": "a32372aee8ac00bddefcb9c19b0bb46c560af4681f98222cd1a240e60e4808f0"
+    }
+  ],
+  "comparison_boundary": "Compare only within each source experiment; hardware, schedules, and trial counts differ.",
+  "baseline": {
+    "parameters": 134912,
+    "tokens_per_second": 38778.25660980762
+  },
+  "ddp_scaling": [
+    {
+      "ranks": 1,
+      "tokens_per_second": 55428.54443808891,
+      "speedup": 1
+    },
+    {
+      "ranks": 2,
+      "tokens_per_second": 40719.33634353115,
+      "speedup": 0.7346275597948047
+    },
+    {
+      "ranks": 4,
+      "tokens_per_second": 31187.403128164417,
+      "speedup": 0.562659608768895
+    }
+  ],
+  "ddp_correctness": [
+    {
+      "world_size": 2,
+      "all_ranks_match": true,
+      "serial_comparisons": [
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 6.332993507385254e-08
+        },
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 6.332993507385254e-08
+        }
+      ],
+      "replica_comparisons": [
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        },
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        }
+      ]
+    },
+    {
+      "world_size": 4,
+      "all_ranks_match": true,
+      "serial_comparisons": [
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 8.940696716308594e-08
+        },
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 8.940696716308594e-08
+        },
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 8.940696716308594e-08
+        },
+        {
+          "parameters_max_abs": 2.421438694000244e-07,
+          "gradients_max_abs": 8.940696716308594e-08
+        }
+      ],
+      "replica_comparisons": [
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        },
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        },
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        },
+        {
+          "parameters_max_abs": 0,
+          "gradients_max_abs": 0
+        }
+      ]
+    }
+  ],
+  "optimization": [
+    {
+      "precision": "fp32",
+      "accumulation_steps": 1,
+      "median_tokens_per_second": 29345.100015362397,
+      "trials": 3
+    },
+    {
+      "precision": "fp32",
+      "accumulation_steps": 2,
+      "median_tokens_per_second": 28186.079331967587,
+      "trials": 3
+    },
+    {
+      "precision": "bf16",
+      "accumulation_steps": 1,
+      "median_tokens_per_second": 32945.08706450349,
+      "trials": 3
+    },
+    {
+      "precision": "bf16",
+      "accumulation_steps": 2,
+      "median_tokens_per_second": 20363.339729955358,
+      "trials": 3
+    }
+  ],
+  "matched_pairs": [
+    {
+      "name": "full-shard",
+      "source": "sharded-cpu-reference.json",
+      "control": "ddp",
+      "control_tokens_per_second": 42609.813812421125,
+      "variant_tokens_per_second": 21329.37984390698,
+      "persistent_payload_reduction": 0.5000157501616708,
+      "correctness": {
+        "matches": true,
+        "parameters_max_abs": 0,
+        "gradients_max_abs": 0
+      }
+    },
+    {
+      "name": "tensor-parallel",
+      "source": "tp-cpu-reference.json",
+      "control": "serial",
+      "control_tokens_per_second": 52726.52300329839,
+      "variant_tokens_per_second": 38366.681223026964,
+      "persistent_payload_reduction": 0.36762730299790425,
+      "correctness": {
+        "matches": true,
+        "parameters_max_abs": 7.66851007938385e-06,
+        "gradients_max_abs": 4.477798938751221e-06
+      }
+    },
+    {
+      "name": "tensor-parallel-checkpointed",
+      "source": "tp-checkpoint-cpu-reference.json",
+      "control": "serial",
+      "control_tokens_per_second": 56381.40984225813,
+      "variant_tokens_per_second": 30547.971845865537,
+      "persistent_payload_reduction": 0.36762730299790425,
+      "correctness": {
+        "matches": true,
+        "parameters_max_abs": 7.66851007938385e-06,
+        "gradients_max_abs": 4.477798938751221e-06
+      }
+    }
+  ],
+  "recovery": {
+    "checkpoint": {
+      "step": 5,
+      "save_seconds": 0.005058234999978595,
+      "rank_file_bytes": 1654032,
+      "manifest_bytes": 1102
+    },
+    "load_seconds": 0.003372633000026326,
+    "correctness": {
+      "exact_all_rank_state": true,
+      "exact_loss_trajectory": true,
+      "ranks_verified": 2
+    }
+  }
+}
