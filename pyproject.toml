@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "distributed-llm-training"
-version = "0.6.0"
+version = "1.0.0"
 description = "Experimental decoder-only training and distributed ML systems"
 requires-python = ">=3.11"
 dependencies = ["torch>=2.5,<3"]
@@ -16,6 +16,8 @@ llm-train-opt-bench = "distributed_llm_training.optimization_benchmark:main"
 llm-train-sharded = "distributed_llm_training.sharded_training:main"
 llm-train-tp = "distributed_llm_training.tensor_parallel_training:main"
 llm-train-recovery = "distributed_llm_training.recovery:main"
+llm-train-profile = "distributed_llm_training.profiling:main"
+llm-train-report = "distributed_llm_training.report:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

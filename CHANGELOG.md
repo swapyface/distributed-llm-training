@@ -38,3 +38,9 @@
 - Checksummed manifests, fsync and atomic directory publication, explicit topology/config compatibility checks and safe tensor loading.
 - Periodic checkpointing and restart from a committed optimizer step; independent worker relaunch compared exactly to uninterrupted training.
 - Recovery benchmarking with checkpoint size, save/load duration and process launch-to-exit timing.
+
+## v1.0.0
+
+- Unprofiled CPU phase latency samples and separate instrumented PyTorch operator, memory attribution and Chrome trace reports.
+- Consolidated measured benchmark summary with source file hashes and matched-comparison boundaries.
+- Non-root CPU Docker image, installed CLI integration smoke tests, reproducible summary check, architecture documentation and release review.

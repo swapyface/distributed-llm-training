@@ -68,3 +68,28 @@ jobs:
         with:
           name: checkpoint-recovery-cpu
           path: results/recovery-cpu.json
+      - name: CPU profile and Chrome trace
+        if: matrix.python-version == '3.12'
+        run: llm-train-profile --steps 20 --warmup 5 --output results/profile-cpu.json --trace results/profile-trace.json
+      - name: Upload profiling artifacts
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-cpu-profile
+          path: |
+            results/profile-cpu.json
+            results/profile-trace.json
+      - name: Reproduce reference summary
+        run: |
+          llm-train-report --directory benchmarks --output results/summary.json
+          diff -u benchmarks/summary.json results/summary.json
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t distributed-llm-training:ci .
+      - name: Installed CLI end-to-end tests (non-root)
+        run: docker run --rm --network none distributed-llm-training:ci python /opt/training/smoke.py
+      - name: Reference report in container
+        run: docker run --rm --network none distributed-llm-training:ci llm-train-report --directory /opt/training/benchmarks
