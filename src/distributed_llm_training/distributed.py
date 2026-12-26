@@ -21,6 +21,7 @@ from .data import ByteTokenizer, TokenBatches, synthetic_corpus
 from .model import Decoder, ModelConfig
 from .train import token_loss
 from .optimization import autocast_context, learning_rate_at, peak_rss_bytes
+from .sharding import tensor_payload_bytes
 
 
 @dataclass(frozen=True)
@@ -202,6 +203,7 @@ def _worker(rank, world_size, model_cfg, cfg, directory, capture):
                             "train_loss_by_step": losses, "learning_rate_by_step": learning_rates,
                             "gradient_norm_by_step": gradient_norms,
                             "optimizer_updates": cfg.steps,
+                            "persistent_tensor_payload_per_rank": tensor_payload_bytes(model, optimizer),
                             "peak_rank_rss_bytes": rss_tensor.item() if rss_tensor.item() >= 0 else None,
                             "parameter_bytes": sum(p.numel() * p.element_size() for p in model.parameters()),
                             "training_tokens": tokens,

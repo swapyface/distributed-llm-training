@@ -2,7 +2,7 @@
 
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
-**Status: v0.3 single-node CPU data-parallel training and mixed precision.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+**Status: v0.4 single-node CPU data-parallel training, mixed precision and educational full-sharding.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
 
 ## Quick start
 
@@ -32,6 +32,14 @@ llm-train-opt-bench --trials 3 --steps 40 --output results/optimization.json
 ```
 
 CPU BF16 autocast retains FP32 parameters/gradients and computes cross-entropy in FP32. Equal microbatches preserve the effective batch size. DDP suppresses gradient synchronization on nonfinal microbatches, and the optimizer updates once per effective batch. The harness supports warmup, cosine decay and optional gradient clipping. See [optimization design and benchmark protocol](docs/optimization.md).
+
+## Fully sharded training reference
+
+```bash
+llm-train-sharded --world-size 2 --steps 20 --global-batch 8 --output results/sharded-cpu.json
+```
+
+The CPU FSDP-style reference partitions layer parameters, reconstructs weights for forward/backward via all-gather, reduce-scatters averaged gradients and updates only local AdamW state. Reentrant activation checkpointing avoids retaining full gathered weights between forward/backward. It is an educational implementation, not native CUDA FSDP; only FP32 with one microbatch is supported on the sharded path. See [full-shard design and measurement boundaries](docs/sharding.md).
 
 ## Measured CPU optimization benchmark
 
@@ -84,7 +92,7 @@ These results measure a tiny repetitive synthetic corpus on one machine; they do
 | v0.1 | Implemented: Transformer, byte tokenizer, data pipeline, single-process baseline |
 | v0.2 | Implemented: single-node CPU distributed data parallelism and gradient synchronization |
 | v0.3 | Implemented: CPU BF16, gradient accumulation, warmup/cosine scheduling and clipping |
-| v0.4 | Fully sharded data parallelism and memory optimization |
+| v0.4 | Implemented: CPU FSDP-style parameter/gradient/optimizer sharding |
 | v0.5 | Tensor parallelism and activation checkpointing |
 | v0.6 | Distributed checkpointing and training recovery |
 | v1.0 | Reproducible benchmarks, profiling, CI, Docker and documentation |
