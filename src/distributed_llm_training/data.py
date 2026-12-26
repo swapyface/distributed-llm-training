@@ -33,12 +33,22 @@ class TokenBatches:
         self.context = context
         self.generator = torch.Generator().manual_seed(seed)
 
-    def batch(self, size: int, device: torch.device | str = "cpu"):
-        if size <= 0:
-            raise ValueError("batch size must be positive")
+    def batch(self, size: int, device: torch.device | str = "cpu", *,
+              rank: int = 0, world_size: int = 1):
+        """Sample one global batch, then materialize only this rank's equal shard.
+
+        Every rank must use the same seed and call order. Sampling is with
+        replacement, so distinct positions can happen to contain equal windows.
+        """
+        if size <= 0 or world_size <= 0 or size % world_size:
+            raise ValueError("global batch size must be positive and divisible by world size")
+        if not 0 <= rank < world_size:
+            raise ValueError("rank must be within world size")
         starts = torch.randint(
             len(self.tokens) - self.context, (size,), generator=self.generator
         )
+        local = size // world_size
+        starts = starts[rank * local:(rank + 1) * local]
         indices = starts[:, None] + torch.arange(self.context + 1)
         windows = self.tokens[indices]
         return windows[:, :-1].to(device), windows[:, 1:].to(device)
