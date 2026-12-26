@@ -41,6 +41,19 @@ llm-train-sharded --world-size 2 --steps 20 --global-batch 8 --output results/sh
 
 The CPU FSDP-style reference partitions layer parameters, reconstructs weights for forward/backward via all-gather, reduce-scatters averaged gradients and updates only local AdamW state. Reentrant activation checkpointing avoids retaining full gathered weights between forward/backward. It is an educational implementation, not native CUDA FSDP; only FP32 with one microbatch is supported on the sharded path. See [full-shard design and measurement boundaries](docs/sharding.md).
 
+## Measured full-shard CPU benchmark
+
+Matched two-rank FP32 runs on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51914223350) (PyTorch 2.5.1+cpu, 4 visible CPUs): 134,912 parameters, 20 updates, global batch 8, context 32, 5,120 training tokens, one thread per rank. Raw outputs: [full-shard reference report](benchmarks/sharded-cpu-reference.json).
+
+| Metric | DDP | Full-shard |
+| --- | ---: | ---: |
+| Persistent parameter + gradient + AdamW tensor payload/rank (MiB) | 2.059 | 1.029 |
+| Peak rank process RSS (MiB) | 343.422 | 341.023 |
+| Training throughput (tokens/s) | 42,610 | 21,329 |
+| Final validation loss | 2.327380 | 2.327380 |
+
+Persistent tensor payload fell by 50.0%, while throughput was 0.50x DDP. Parameters and gradients matched exactly in the separate 20-update correctness capture (maximum absolute difference zero). The largest single gathered weight vector was 199,936 bytes. Process RSS includes initial replicated model, runtime, activation storage and transient allocations; it did not fall by 50%. The measured overhead includes both collective communication and activation recomputation. This is one short shared-runner CPU trial, not a GPU performance claim.
+
 ## Measured CPU optimization benchmark
 
 Three isolated trials per variant (40 optimizer updates, global batch 8, context 32, one thread, seed 7, cosine schedule and gradient clipping). Median results from the [raw report](benchmarks/optimization-cpu-reference.json).
