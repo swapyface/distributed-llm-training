@@ -2,11 +2,11 @@
 
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
-**Status: v0.2 single-node CPU data-parallel training.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+**Status: v0.3 single-node CPU data-parallel training and mixed precision.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
 
 ## Quick start
 
-Python 3.11 or 3.12; CPU only for v0.1. No external dataset, model or paid API is required.
+Python 3.11 or 3.12; CPU only. No external dataset, model or paid API is required.
 
 ```bash
 python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
@@ -23,6 +23,28 @@ llm-train-ddp --steps 100 --global-batch 8 --world-sizes 1 2 4 --skip-verificati
 ```
 
 The first command checks actual two-process Gloo training against a single-process reference: per-step global loss, held-out validation loss, final gradients and parameters, and replica agreement. The second measures fixed-global-batch CPU scaling without state-capture reruns. Each rank uses an equal shard of the same deterministic global batch; DDP averages gradients using AllReduce. See [distributed design and limitations](docs/distributed.md).
+
+## Training optimization
+
+```bash
+llm-train-ddp --steps 40 --global-batch 8 --world-sizes 1 --precision bf16 --accumulation-steps 2 --schedule cosine --warmup-steps 1 --max-grad-norm 1
+llm-train-opt-bench --trials 3 --steps 40 --output results/optimization.json
+```
+
+CPU BF16 autocast retains FP32 parameters/gradients and computes cross-entropy in FP32. Equal microbatches preserve the effective batch size. DDP suppresses gradient synchronization on nonfinal microbatches, and the optimizer updates once per effective batch. The harness supports warmup, cosine decay and optional gradient clipping. See [optimization design and benchmark protocol](docs/optimization.md).
+
+## Measured CPU optimization benchmark
+
+Three isolated trials per variant (40 optimizer updates, global batch 8, context 32, one thread, seed 7, cosine schedule and gradient clipping). Median results from the [raw report](benchmarks/optimization-cpu-reference.json).
+
+| Precision | Microbatches/update | Tokens/s | Peak process RSS (MiB) | Final validation loss |
+| --- | ---: | ---: | ---: | ---: |
+| fp32 | 1 | 29,345 | 273.64 | 2.01942 |
+| fp32 | 2 | 28,186 | 270.27 | 2.01942 |
+| bf16 | 1 | 32,945 | 278.94 | 2.01973 |
+| bf16 | 2 | 20,363 | 279.63 | 2.01961 |
+
+BF16 with one microbatch improved throughput in this particular small CPU experiment, but did not reduce process RSS. Splitting the same batch into two microbatches reduced throughput. RSS includes the Python/PyTorch runtime and is not peak activation or GPU memory. The results do not establish performance on other hardware or larger models.
 
 ## Measured distributed CPU scaling
 
@@ -61,7 +83,7 @@ These results measure a tiny repetitive synthetic corpus on one machine; they do
 | --- | --- |
 | v0.1 | Implemented: Transformer, byte tokenizer, data pipeline, single-process baseline |
 | v0.2 | Implemented: single-node CPU distributed data parallelism and gradient synchronization |
-| v0.3 | Mixed precision, gradient accumulation and learning-rate scheduling |
+| v0.3 | Implemented: CPU BF16, gradient accumulation, warmup/cosine scheduling and clipping |
 | v0.4 | Fully sharded data parallelism and memory optimization |
 | v0.5 | Tensor parallelism and activation checkpointing |
 | v0.6 | Distributed checkpointing and training recovery |
