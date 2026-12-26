@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Local configuration
+.env
+.env.*
+!.env.example
+# Generated training artifacts
+/checkpoints/
+/runs/
+/results/
+/data/
+*.pt
+*.pth
+*.safetensors
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
