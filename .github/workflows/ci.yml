@@ -59,3 +59,12 @@ jobs:
           path: |
             results/tp-cpu.json
             results/tp-checkpoint-cpu.json
+      - name: Measured checkpoint recovery
+        if: matrix.python-version == '3.12'
+        run: llm-train-recovery --backend sharded --world-size 2 --steps 10 --cut 5 --output results/recovery-cpu.json
+      - name: Upload recovery report
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-recovery-cpu
+          path: results/recovery-cpu.json

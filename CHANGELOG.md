@@ -31,3 +31,10 @@
 - CPU tensor-parallel decoder with column-parallel QKV/MLP expansion and row-parallel attention/MLP projections.
 - Explicit autograd SUM collectives, replica-aware gradient clipping and optional block activation checkpointing.
 - Matched serial versus two- and four-rank numerical equivalence, parameter payload and throughput reporting.
+
+## v0.6.0
+
+- Rank-local, versioned model/AdamW/RNG checkpoints for DDP, full-shard and tensor-parallel CPU reference paths.
+- Checksummed manifests, fsync and atomic directory publication, explicit topology/config compatibility checks and safe tensor loading.
+- Periodic checkpointing and restart from a committed optimizer step; independent worker relaunch compared exactly to uninterrupted training.
+- Recovery benchmarking with checkpoint size, save/load duration and process launch-to-exit timing.
