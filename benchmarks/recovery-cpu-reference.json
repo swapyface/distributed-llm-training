@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "workload": {
+    "model": {
+      "vocab_size": 256,
+      "context": 32,
+      "width": 64,
+      "heads": 4,
+      "layers": 2,
+      "expansion": 4
+    },
+    "training": {
+      "steps": 10,
+      "global_batch": 8,
+      "seed": 7,
+      "learning_rate": 0.003,
+      "eval_batches": 4,
+      "threads": 1,
+      "timeout_seconds": 60,
+      "precision": "fp32",
+      "accumulation_steps": 1,
+      "schedule": "cosine",
+      "warmup_steps": 1,
+      "min_lr_ratio": 0.1,
+      "max_grad_norm": 1
+    },
+    "world_size": 2,
+    "backend": "sharded",
+    "checkpoint_blocks": false,
+    "torch": "2.5.1+cpu",
+    "train_sha256": "25e5a2a4b4c7159a29751f3ddb0a77fd094a37c559e5ad98133886f433fa84d2"
+  },
+  "interruption_step": 5,
+  "uninterrupted": {
+    "start_step": 0,
+    "stop_step": 10,
+    "losses": [
+      5.58506441116333,
+      5.204579830169678,
+      4.939386367797852,
+      4.631041526794434,
+      4.419223785400391,
+      4.233112096786499,
+      4.086743593215942,
+      4.0048182010650635,
+      3.950565218925476,
+      3.9200785160064697
+    ],
+    "load_seconds": 0,
+    "segment_seconds": 0.09626503300000877,
+    "checkpoints": [],
+    "launch_to_exit_seconds": 1.658070596000016
+  },
+  "before_restart": {
+    "start_step": 0,
+    "stop_step": 5,
+    "losses": [
+      5.58506441116333,
+      5.204579830169678,
+      4.939386367797852,
+      4.631041526794434,
+      4.419223785400391
+    ],
+    "load_seconds": 0,
+    "segment_seconds": 0.0567097160000003,
+    "checkpoints": [
+      {
+        "step": 5,
+        "save_seconds": 0.005058234999978595,
+        "rank_file_bytes": 1654032,
+        "manifest_bytes": 1102
+      }
+    ],
+    "launch_to_exit_seconds": 1.6255275990000086
+  },
+  "after_restart": {
+    "start_step": 5,
+    "stop_step": 10,
+    "losses": [
+      4.233112096786499,
+      4.086743593215942,
+      4.0048182010650635,
+      3.950565218925476,
+      3.9200785160064697
+    ],
+    "load_seconds": 0.003372633000026326,
+    "segment_seconds": 0.054774556000040775,
+    "checkpoints": [
+      {
+        "step": 10,
+        "save_seconds": 0.004437649999999849,
+        "rank_file_bytes": 1654032,
+        "manifest_bytes": 1103
+      }
+    ],
+    "launch_to_exit_seconds": 1.698588031999975
+  },
+  "correctness": {
+    "exact_all_rank_state": true,
+    "exact_loss_trajectory": true,
+    "ranks_verified": 2
+  }
+}

@@ -2,7 +2,7 @@
 
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
-**Status: v0.5 single-node CPU data-parallel training, mixed precision, educational full-sharding and tensor parallelism.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
+**Status: v0.6 single-node CPU data-parallel training, mixed precision, educational full-sharding, tensor parallelism and deterministic checkpoint recovery.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
 
 ## Quick start
 
@@ -49,6 +49,31 @@ llm-train-tp --world-size 4 --heads 4 --steps 3 --checkpoint-blocks
 ```
 
 The independent CPU tensor-parallel backend partitions attention heads and feed-forward channels across ranks, using column/row-parallel linear projections and explicit autograd AllReduce semantics. Ranks share one logical batch; embeddings, norms and vocabulary projection remain replicated. Optional block checkpointing recomputes activations. See [tensor-parallel design and measurement boundaries](docs/tensor-parallel.md).
+
+## Distributed checkpoint recovery
+
+```bash
+llm-train-recovery --backend sharded --world-size 2 --steps 10 --cut 5
+```
+
+Save rank-local model, optimizer and RNG state with a checksummed atomic manifest. Relaunch fresh workers at a committed step and compare final rank states and loss trajectory exactly to uninterrupted training. Supports CPU DDP, full-shard and tensor-parallel reference paths; same configuration/topology only. See [checkpoint protocol, CLI and limitations](docs/recovery.md).
+
+## Measured checkpoint recovery
+
+On the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51968453553), two Gloo full-shard CPU ranks trained a 134,912-parameter model for 10 updates, stopping at step 5 and launching fresh workers. Batch 8, context 32, FP32, cosine schedule, clipping. [Raw report](benchmarks/recovery-cpu-reference.json).
+
+| Metric | Result |
+| --- | ---: |
+| Rank files (checkpoint at step 5) | 1,654,032 bytes |
+| Manifest | 1,102 bytes |
+| Checkpoint save | 5.058 ms |
+| Rank load and state restoration | 3.373 ms |
+| Restarted segment launch-to-exit (5 updates + final save/capture) | 1.699 s |
+| Final training loss, uninterrupted / resumed | 3.920079 / 3.920079 |
+| All-rank model, optimizer and RNG state | Exact |
+| Full loss trajectory | Exact |
+
+This is a controlled stop/relaunch on a local shared filesystem. Save/restore timings are measured single trials; restore excludes process startup and parent preflight, and segment duration includes training and final checkpoint. They are not a production failure recovery SLA.
 
 ## Measured tensor-parallel CPU benchmark
 
@@ -131,10 +156,11 @@ These results measure a tiny repetitive synthetic corpus on one machine; they do
 | v0.3 | Implemented: CPU BF16, gradient accumulation, warmup/cosine scheduling and clipping |
 | v0.4 | Implemented: CPU FSDP-style parameter/gradient/optimizer sharding |
 | v0.5 | Implemented: tensor-parallel attention/MLP and optional block activation checkpointing |
-| v0.6 | Distributed checkpointing and training recovery |
+| v0.6 | Implemented: rank-local checkpoints, integrity validation and deterministic restart |
 | v1.0 | Reproducible benchmarks, profiling, CI, Docker and documentation |
 
 ## License
 
 Apache License 2.0. See LICENSE.
+
 
