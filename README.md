@@ -58,6 +58,23 @@ llm-train-recovery --backend sharded --world-size 2 --steps 10 --cut 5
 
 Save rank-local model, optimizer and RNG state with a checksummed atomic manifest. Relaunch fresh workers at a committed step and compare final rank states and loss trajectory exactly to uninterrupted training. Supports CPU DDP, full-shard and tensor-parallel reference paths; same configuration/topology only. See [checkpoint protocol, CLI and limitations](docs/recovery.md).
 
+## Measured checkpoint recovery
+
+On the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51968453553), two Gloo full-shard CPU ranks trained a 134,912-parameter model for 10 updates, stopping at step 5 and launching fresh workers. Batch 8, context 32, FP32, cosine schedule, clipping. [Raw report](benchmarks/recovery-cpu-reference.json).
+
+| Metric | Result |
+| --- | ---: |
+| Rank files (checkpoint at step 5) | 1,654,032 bytes |
+| Manifest | 1,102 bytes |
+| Checkpoint save | 5.058 ms |
+| Rank load and state restoration | 3.373 ms |
+| Restarted segment launch-to-exit (5 updates + final save/capture) | 1.699 s |
+| Final training loss, uninterrupted / resumed | 3.920079 / 3.920079 |
+| All-rank model, optimizer and RNG state | Exact |
+| Full loss trajectory | Exact |
+
+This is a controlled stop/relaunch on a local shared filesystem. Save/restore timings are measured single trials; restore excludes process startup and parent preflight, and segment duration includes training and final checkpoint. They are not a production failure recovery SLA.
+
 ## Measured tensor-parallel CPU benchmark
 
 Observed on the [GitHub Actions Python 3.12 runner](https://github.com/swapyface/distributed-llm-training/actions/runs/51966621457), PyTorch 2.5.1+cpu, 4 visible CPUs. Identical 134,912-parameter model, 20 updates, global batch 8, context 32, 5,120 tokens, FP32, one thread per rank. Each variant includes its own isolated serial control.
