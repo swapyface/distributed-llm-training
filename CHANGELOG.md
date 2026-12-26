@@ -25,3 +25,9 @@
 - Educational CPU full-shard decoder with layer-wise flat parameters, all-gather, checkpointed recomputation and averaged reduce-scatter.
 - Rank-local AdamW state, global gradient norm clipping and shard-aware key-bias projection.
 - Actual persistent tensor payload accounting and matched DDP/sharding comparison with full-state equivalence checks.
+
+## v0.5.0
+
+- CPU tensor-parallel decoder with column-parallel QKV/MLP expansion and row-parallel attention/MLP projections.
+- Explicit autograd SUM collectives, replica-aware gradient clipping and optional block activation checkpointing.
+- Matched serial versus two- and four-rank numerical equivalence, parameter payload and throughput reporting.
