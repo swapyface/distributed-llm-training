@@ -12,3 +12,10 @@
 - Single-node CPU DDP launcher with Gloo, deterministic global-batch sharding and collective loss reporting.
 - Serial-to-distributed gradient, parameter, loss and replica correctness checks.
 - Fixed-global-batch CPU scaling benchmark and CI job.
+
+## v0.3.0
+
+- Native CPU BF16 autocast with FP32 persistent weights, gradients and loss.
+- Equal microbatch accumulation, DDP no_sync and optimizer-step-based warmup/cosine scheduling.
+- Optional gradient clipping and fail-fast nonfinite loss/gradient checks.
+- Isolated repeated precision/accumulation benchmark, including process high-water RSS.

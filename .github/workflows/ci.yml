@@ -31,3 +31,8 @@ jobs:
         with:
           name: ddp-cpu-benchmark
           path: results/ddp-benchmark.json
+      - name: BF16 and accumulation smoke
+        run: llm-train-ddp --steps 5 --global-batch 8 --context 8 --width 16 --layers 1 --world-sizes 1 2 --precision bf16 --accumulation-steps 2 --schedule cosine --warmup-steps 1 --max-grad-norm 1 --skip-verification --output results/bf16-ci.json
+      - name: Optimization benchmark smoke
+        if: matrix.python-version == '3.12'
+        run: llm-train-opt-bench --trials 1 --steps 5 --context 8 --width 16 --layers 1 --output results/optimization-ci.json
