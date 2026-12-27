@@ -8,6 +8,10 @@ An experimental PyTorch project for studying decoder-only language model trainin
 
 ## Architecture
 
+![Distributed LLM training — system overview](docs/architecture.svg)
+
+The baseline, DDP, full-shard and tensor-parallel backends are independent comparisons with explicit collective communication. Mixed precision is experimental. Rank-local checkpoints use a verified manifest and fresh-worker restart; payload accounting excludes transient allocations and allocator overhead.
+
 See the [architecture diagrams and backend trade-offs](docs/architecture.md) and [consolidated benchmark summary](benchmarks/summary.json). The four independent training backends share a deterministic decoder/data setup and report reproducible, scoped CPU experiments.
 
 ## Quick start

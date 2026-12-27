@@ -1,5 +1,9 @@
 # Architecture and trade-offs
 
+![System overview](architecture.svg)
+
+The baseline, DDP, full-shard and tensor-parallel backends are independent comparisons with explicit collective communication. Mixed precision is experimental. Rank-local checkpoints use a verified manifest and fresh-worker restart; payload accounting excludes transient allocations and allocator overhead.
+
 ```mermaid
 flowchart TD
     A[Deterministic byte corpus] --> B[Token batches and seed]
