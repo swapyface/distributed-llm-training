@@ -1,5 +1,7 @@
 # Distributed LLM Training Framework
 
+[![CI](https://github.com/swapyface/distributed-llm-training/actions/workflows/ci.yml/badge.svg)](https://github.com/swapyface/distributed-llm-training/actions/workflows/ci.yml)
+
 An experimental PyTorch project for studying decoder-only language model training, distributed execution, memory optimization, and reproducible benchmarks.
 
 **Status: v1.0 single-node CPU data-parallel training, mixed precision, educational full-sharding, tensor parallelism, deterministic checkpoint recovery, and CPU profiling.** GPU optimization and multi-node execution are not implemented. This is a small synthetic experiment, not a pretrained LLM or production training stack.
@@ -194,3 +196,13 @@ Unprofiled throughput: 36,281 tokens/s. Highest self-CPU-time operators in the s
 Apache License 2.0. See LICENSE.
 
 
+
+## Benchmark visualization and demonstration
+
+![Measured benchmark chart](docs/benchmark-chart.svg)
+
+Source: [benchmarks/sharded-cpu-reference.json](benchmarks/sharded-cpu-reference.json). Matched two-rank CPU experiment; throughput 42,610 vs 21,329 tokens/s.
+
+[Watch the short demonstration / benchmark walkthrough](docs/demo.mp4). See [demonstration notes](docs/demo.md) for reproduction and scope.
+
+[Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
